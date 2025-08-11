@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amplify Help Panel Demo</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .demo-app {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .demo-controls {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .demo-controls h3 {
+            margin-top: 0;
+        }
+        .demo-controls button {
+            margin: 5px 10px 5px 0;
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .demo-controls button.active {
+            background: #007bb6;
+            color: white;
+            border-color: #007bb6;
+        }
+        .demo-content {
+            min-height: 400px;
+            padding: 20px;
+            border: 2px dashed #ddd;
+            border-radius: 6px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // Help Context Hook
+        function useHelpContext(view = 'bucket-list', action) {
+            return useMemo(() => {
+                if (action) {
+                    switch (action) {
+                        case 'upload': return 'object-upload';
+                        case 'create': return 'bucket-create';
+                        case 'delete': return 'object-delete';
+                        default: return action;
+                    }
+                }
+                return view || 'bucket-list';
+            }, [view, action]);
+        }
+
+        // Help Content Component
+        function HelpContent({ content }) {
+            if (!content) {
+                return (
+                    <div className="help-content-empty">
+                        <p>No help content available for this context.</p>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="help-content">
+                    {content.title && (
+                        <h3 className="help-content-title">{content.title}</h3>
+                    )}
+                    
+                    {content.content && (
+                        <div 
+                            className="help-content-description"
+                            dangerouslySetInnerHTML={{ __html: content.content }}
+                        />
+                    )}
+
+                    {content.sections && content.sections.length > 0 && (
+                        <div className="help-content-sections">
+                            {content.sections.map((section, index) => (
+                                <div key={index} className="help-content-section">
+                                    {section.heading && (
+                                        <h4 className="help-section-heading">{section.heading}</h4>
+                                    )}
+                                    {section.content && (
+                                        <div 
+                                            className="help-section-content"
+                                            dangerouslySetInnerHTML={{ __html: section.content }}
+                                        />
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {content.links && content.links.length > 0 && (
+                        <div className="help-content-links">
+                            <h4>Learn more</h4>
+                            <ul>
+                                {content.links.map((link, index) => (
+                                    <li key={index}>
+                                        <a 
+                                            href={link.url} 
+                                            target="_blank" 
+                                            rel="noopener noreferrer"
+                                            className="help-content-link"
+                                        >
+                                            {link.text}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Help Panel Component
+        function HelpPanel({
+            helpData = {},
+            currentView,
+            currentAction,
+            isOpen = false,
+            onToggle,
+            position = 'right',
+            customStyles = {}
+        }) {
+            const [panelOpen, setPanelOpen] = useState(isOpen);
+            const helpContext = useHelpContext(currentView, currentAction);
+            const currentContent = helpData[helpContext];
+
+            React.useEffect(() => {
+                setPanelOpen(isOpen);
+            }, [isOpen]);
+
+            const handleToggle = () => {
+                const newState = !panelOpen;
+                setPanelOpen(newState);
+                if (onToggle) {
+                    onToggle(newState);
+                }
+            };
+
+            const panelClasses = [
+                'amplify-help-panel',
+                `amplify-help-panel--${position}`,
+                panelOpen ? 'amplify-help-panel--open' : 'amplify-help-panel--closed'
+            ].join(' ');
+
+            return (
+                <>
+                    <button
+                        className="amplify-help-panel-toggle"
+                        onClick={handleToggle}
+                        aria-label={panelOpen ? 'Close help panel' : 'Open help panel'}
+                        aria-expanded={panelOpen}
+                        style={customStyles.toggleButton}
+                    >
+                        <span className="amplify-help-panel-toggle-icon">
+                            {panelOpen ? '✕' : '?'}
+                        </span>
+                        <span className="amplify-help-panel-toggle-text">
+                            {panelOpen ? 'Close help' : 'Help'}
+                        </span>
+                    </button>
+
+                    <div 
+                        className={panelClasses}
+                        style={{
+                            ...customStyles.panel,
+                            transform: panelOpen ? 'translateX(0)' : 
+                                position === 'right' ? 'translateX(100%)' : 'translateX(-100%)'
+                        }}
+                        role="complementary"
+                        aria-label="Help panel"
+                        aria-hidden={!panelOpen}
+                    >
+                        <div className="amplify-help-panel-header" style={customStyles.header}>
+                            <h2 className="amplify-help-panel-title">Help</h2>
+                            <button
+                                className="amplify-help-panel-close"
+                                onClick={handleToggle}
+                                aria-label="Close help panel"
+                                style={customStyles.closeButton}
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className="amplify-help-panel-content" style={customStyles.content}>
+                            <HelpContent content={currentContent} />
+                        </div>
+                    </div>
+
+                    {panelOpen && (
+                        <div 
+                            className="amplify-help-panel-overlay"
+                            onClick={handleToggle}
+                            style={customStyles.overlay}
+                        />
+                    )}
+                </>
+            );
+        }
+
+        // Default Help Content
+        const defaultHelpContent = {
+            'bucket-list': {
+                title: 'Amazon S3 buckets',
+                content: 'Amazon S3 buckets are containers that hold your files (objects). Each bucket has a unique name and is located in a specific AWS Region.',
+                sections: [
+                    {
+                        heading: 'Create a bucket',
+                        content: 'Choose <strong>Create bucket</strong> to create a new Amazon S3 bucket. Bucket names must be globally unique and follow naming conventions.'
+                    },
+                    {
+                        heading: 'Bucket permissions',
+                        content: 'Configure bucket permissions to control who can access your bucket and its contents.'
+                    }
+                ],
+                links: [
+                    {
+                        text: 'S3 bucket naming rules',
+                        url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html'
+                    }
+                ]
+            },
+            'object-list': {
+                title: 'S3 Objects',
+                content: 'Objects are the files stored in your S3 buckets. Each object consists of data and metadata.',
+                sections: [
+                    {
+                        heading: 'Uploading objects',
+                        content: 'Drag and drop files or click "Upload" to add objects to your bucket. You can upload files up to 5TB in size.'
+                    }
+                ]
+            },
+            'object-upload': {
+                title: 'Upload files',
+                content: 'Upload files to your S3 bucket using drag and drop or the file picker.',
+                sections: [
+                    {
+                        heading: 'Supported file types',
+                        content: 'You can upload any file type to S3. Common formats include images, documents, videos, and archives.'
+                    }
+                ]
+            },
+            'auth-signin': {
+                title: 'Sign in to your account',
+                content: 'Enter your credentials to access your account.',
+                sections: [
+                    {
+                        heading: 'Forgot password?',
+                        content: 'Click "Forgot password" to reset your password via email.'
+                    }
+                ]
+            }
+        };
+
+        // Demo App
+        function DemoApp() {
+            const [currentView, setCurrentView] = useState('bucket-list');
+            const [currentAction, setCurrentAction] = useState();
+            const [helpOpen, setHelpOpen] = useState(false);
+
+            const views = [
+                { key: 'bucket-list', label: 'Bucket List' },
+                { key: 'object-list', label: 'Object List' },
+                { key: 'auth-signin', label: 'Sign In' }
+            ];
+
+            const actions = [
+                { key: undefined, label: 'None' },
+                { key: 'upload', label: 'Upload' },
+                { key: 'create', label: 'Create' },
+                { key: 'delete', label: 'Delete' }
+            ];
+
+            return (
+                <div className="demo-app">
+                    <h1>Amplify Help Panel Demo</h1>
+                    
+                    <div className="demo-controls">
+                        <h3>Current Context</h3>
+                        <div>
+                            <strong>View:</strong>
+                            {views.map(view => (
+                                <button
+                                    key={view.key}
+                                    className={currentView === view.key ? 'active' : ''}
+                                    onClick={() => setCurrentView(view.key)}
+                                >
+                                    {view.label}
+                                </button>
+                            ))}
+                        </div>
+                        <div>
+                            <strong>Action:</strong>
+                            {actions.map(action => (
+                                <button
+                                    key={action.key || 'none'}
+                                    className={currentAction === action.key ? 'active' : ''}
+                                    onClick={() => setCurrentAction(action.key)}
+                                >
+                                    {action.label}
+                                </button>
+                            ))}
+                        </div>
+                        <div>
+                            <strong>Help Context:</strong> <code>{useHelpContext(currentView, currentAction)}</code>
+                        </div>
+                    </div>
+
+                    <div className="demo-content">
+                        <h2>Your Amplify App Content</h2>
+                        <p>This simulates your main application content.</p>
+                        <p>Click the <strong>Help</strong> button in the top-right corner to open the help panel.</p>
+                        <p>Try changing the view and action above to see contextual help content.</p>
+                    </div>
+
+                    <HelpPanel
+                        helpData={defaultHelpContent}
+                        currentView={currentView}
+                        currentAction={currentAction}
+                        isOpen={helpOpen}
+                        onToggle={setHelpOpen}
+                    />
+                </div>
+            );
+        }
+
+        ReactDOM.render(<DemoApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>

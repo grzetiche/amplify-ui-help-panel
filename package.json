@@ -1,0 +1,39 @@
+{
+  "name": "amplify-ui-help-panel",
+  "version": "1.0.0",
+  "description": "A generic, reusable help panel component for AWS Amplify applications",
+  "main": "index.js",
+  "scripts": {
+    "demo": "python3 -m http.server 8080",
+    "demo:open": "python3 -m http.server 8080 && open http://localhost:8080/demo-improved.html",
+    "test": "echo 'Tests not yet implemented'",
+    "build": "echo 'Build not yet implemented'"
+  },
+  "keywords": [
+    "aws",
+    "amplify",
+    "react",
+    "help-panel",
+    "ui-component",
+    "contextual-help"
+  ],
+  "author": "AWS Amplify Community",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/amplify-ui-help-panel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/amplify-ui-help-panel/issues"
+  },
+  "homepage": "https://github.com/your-username/amplify-ui-help-panel#readme",
+  "peerDependencies": {
+    "react": ">=16.8.0",
+    "react-dom": ">=16.8.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.0.0",
+    "@types/react-dom": "^18.0.0",
+    "typescript": "^4.9.0"
+  }
+}
